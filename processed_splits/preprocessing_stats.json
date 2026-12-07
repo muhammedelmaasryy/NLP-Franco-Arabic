@@ -1,0 +1,35 @@
+{
+  "raw_total_rows": 542947,
+  "malformed_rows": 0,
+  "empty_rows": 12,
+  "valid_docs": 542935,
+  "unique_fingerprints": 538822,
+  "doc_alignment_modes": {
+    "matched_1to1": 476983,
+    "salvaged_monotonic": 65952
+  },
+  "line_cleaning_waterfall": {
+    "kept_clean": 4906256,
+    "drop_2b_glued_hybrid": 89409,
+    "kept_surgical": 386836,
+    "drop_3d_unmatched_latin": 55958,
+    "drop_5b_num_mismatch": 43552,
+    "drop_3a_url_email": 36844,
+    "drop_2a_mostly_arabic": 214438,
+    "drop_3d_dangling_clitic": 25665,
+    "drop_2c2_unmatched_arabic": 5109,
+    "drop_5c_num_mismatch": 5895,
+    "drop_empty": 4844,
+    "drop_length_ratio": 1794
+  },
+  "train_kept_lines": 5194809,
+  "train_subchunks_before_dedup": 9987134,
+  "train_exact_dup_chunks_dropped": 171580,
+  "train_chunks_written": 9815554,
+  "pilot_chunks_written": 200000,
+  "dev_full_docs_written": 4840,
+  "dev_512_docs_written": 512,
+  "dev_chunks_written": 96511,
+  "local_test_docs_written": 4834,
+  "pass2_seconds": 1877.9
+}
