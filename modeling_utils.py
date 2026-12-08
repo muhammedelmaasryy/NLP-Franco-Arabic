@@ -35,6 +35,11 @@ EOS_IDX = 4     # Seq2Seq end-of-sequence
 
 SPECIAL_TOKENS = ["<blank>", "<pad>", "<unk>", "<bos>", "<eos>"]
 
+# 1-to-1 ASCII lowercasing (avoids Unicode length expansion like Turkish 'İ'.lower() -> 2 chars!)
+_ASCII_LOWER = str.maketrans(
+    "ABCDEFGHIJKLMNOPQRSTUVWXYZ", "abcdefghijklmnopqrstuvwxyz"
+)
+
 
 class CharVocab:
     def __init__(self, itos: Optional[List[str]] = None):
@@ -47,7 +52,7 @@ class CharVocab:
     ) -> "CharVocab":
         counts: Counter = Counter()
         for t in texts:
-            counts.update(t.lower() if lowercase else t)
+            counts.update(t.translate(_ASCII_LOWER) if lowercase else t)
         itos = list(SPECIAL_TOKENS)
         for ch, c in sorted(counts.items(), key=lambda kv: (-kv[1], kv[0])):
             if c >= min_freq and ch not in SPECIAL_TOKENS:
@@ -60,7 +65,7 @@ class CharVocab:
     def encode(
         self, text: str, add_bos_eos: bool = False, lowercase: bool = False
     ) -> List[int]:
-        s = text.lower() if lowercase else text
+        s = text.translate(_ASCII_LOWER) if lowercase else text
         stoi = self.stoi
         ids = [stoi.get(ch, UNK_IDX) for ch in s]
         if add_bos_eos:
@@ -118,7 +123,7 @@ class CharNGramExtractor:
         bi_c: Counter = Counter()
         tri_c: Counter = Counter()
         for t in texts:
-            s = "^" + t.lower() + "$"
+            s = "^" + t.translate(_ASCII_LOWER) + "$"
             n = len(t)
             for i in range(n):
                 bi_c[s[i + 1 : i + 3]] += 1
@@ -128,7 +133,7 @@ class CharNGramExtractor:
         return cls(bi_itos, tri_itos)
 
     def encode_ngrams(self, text: str) -> Tuple[List[int], List[int]]:
-        s = "^" + text.lower() + "$"
+        s = "^" + text.translate(_ASCII_LOWER) + "$"
         n = len(text)
         bi_get = self.bi_stoi.get
         tri_get = self.tri_stoi.get
