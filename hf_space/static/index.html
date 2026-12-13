@@ -1,0 +1,996 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Egyptian Franco → Arabic Transliterator</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Cairo:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --navy: #0F244C;
+      --navy-deep: #091733;
+      --white: #FFFFFF;
+      --canvas: #F3F5F8;
+      --slate: #4B617A;
+      --slate-soft: rgba(75, 97, 122, 0.28);
+      --red: #D91B24;
+      --red-dark: #B5131B;
+      --text: #0F244C;
+      --muted: #4B617A;
+      --shadow-card: 0 18px 42px rgba(15, 36, 76, 0.08);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: var(--canvas);
+      background-image:
+        radial-gradient(circle at 12% 10%, rgba(15, 36, 76, 0.045), transparent 42%),
+        radial-gradient(circle at 88% 90%, rgba(217, 27, 36, 0.04), transparent 38%);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 24px 16px 36px;
+      line-height: 1.5;
+    }
+
+    /* ================================================================
+       SIGNATURE DOUBLE-BORDER ARCHITECTURAL FRAME + 60° CORNER RIBBONS
+       ================================================================ */
+    .outer-frame {
+      position: relative;
+      max-width: 1120px;
+      margin: 0 auto;
+      background: var(--white);
+      border: 2.5px solid var(--navy);
+      padding: 10px;
+      box-shadow: var(--shadow-card);
+      overflow: hidden;
+    }
+
+    /* Angled corner ribbons (pure geometric trims, no logos/field shapes) */
+    .corner-ribbon {
+      position: absolute;
+      pointer-events: none;
+      z-index: 4;
+    }
+    .corner-ribbon.tl {
+      top: 0;
+      left: 0;
+      width: 68px;
+      height: 68px;
+    }
+    .corner-ribbon.tr {
+      top: 0;
+      right: 0;
+      width: 68px;
+      height: 68px;
+      transform: scaleX(-1);
+    }
+    .corner-ribbon.bl {
+      bottom: 0;
+      left: 0;
+      width: 68px;
+      height: 68px;
+      transform: scaleY(-1);
+    }
+    .corner-ribbon.br {
+      bottom: 0;
+      right: 0;
+      width: 68px;
+      height: 68px;
+      transform: scale(-1, -1);
+    }
+
+    .inner-frame {
+      position: relative;
+      border: 1.25px solid var(--slate-soft);
+      background: var(--white);
+      padding: 26px 28px 24px;
+      z-index: 2;
+    }
+
+    /* ================================================================
+       HEADER BANNER
+       ================================================================ */
+    .hero-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding-bottom: 18px;
+      border-bottom: 2px solid var(--navy);
+    }
+
+    .brand-block {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .monogram-badge {
+      width: 58px;
+      height: 58px;
+      background: var(--navy);
+      color: var(--white);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      clip-path: polygon(0 0, 86% 0, 100% 18%, 100% 100%, 14% 100%, 0 82%);
+      flex-shrink: 0;
+    }
+
+    .monogram-badge::after {
+      content: "";
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: 4px;
+      background: var(--red);
+    }
+
+    .monogram-en {
+      font-family: "Barlow Condensed", sans-serif;
+      font-weight: 800;
+      font-size: 1.05rem;
+      letter-spacing: 0.08em;
+      line-height: 1;
+    }
+
+    .monogram-ar {
+      font-family: "Cairo", sans-serif;
+      font-weight: 800;
+      font-size: 0.92rem;
+      line-height: 1.2;
+      color: #DCE6F7;
+    }
+
+    .title-group h1 {
+      font-family: "Barlow Condensed", sans-serif;
+      font-weight: 800;
+      font-size: clamp(1.8rem, 3.2vw, 2.55rem);
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+      color: var(--navy);
+      line-height: 1.02;
+    }
+
+    .title-group h1 span.accent {
+      color: var(--red);
+    }
+
+    .title-ar {
+      font-family: "Cairo", sans-serif;
+      font-weight: 700;
+      font-size: 1.05rem;
+      color: var(--slate);
+      margin-top: 2px;
+    }
+
+    .header-meta {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 8px;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--canvas);
+      border: 1px solid var(--slate-soft);
+      padding: 6px 12px;
+      font-family: "Barlow Condensed", sans-serif;
+      font-weight: 700;
+      font-size: 0.9rem;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--navy);
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #16A34A;
+      box-shadow: 0 0 0 3px rgba(22, 163, 74, 0.18);
+    }
+
+    /* Signature 4-color identity bar */
+    .color-bar {
+      display: flex;
+      width: 180px;
+      height: 8px;
+      border: 1px solid var(--navy);
+      overflow: hidden;
+    }
+    .color-bar .s-navy  { flex: 5; background: var(--navy); }
+    .color-bar .s-white { flex: 2.2; background: var(--white); }
+    .color-bar .s-slate { flex: 1.5; background: var(--slate); }
+    .color-bar .s-red   { flex: 1.3; background: var(--red); }
+
+    /* ================================================================
+       DYNAMIC ANGLED STATUS RIBBON  ( // TEXT // )
+       ================================================================ */
+    .ribbon-wrap {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      margin: 18px 0 22px;
+    }
+
+    .slash-pair {
+      display: flex;
+      gap: 4px;
+    }
+
+    .slash {
+      width: 7px;
+      height: 28px;
+      background: var(--red);
+      transform: skewX(-24deg);
+    }
+
+    .slash.navy {
+      background: var(--navy);
+      width: 5px;
+    }
+
+    .ribbon-bar {
+      background: var(--navy);
+      color: var(--white);
+      padding: 5px 22px;
+      transform: skewX(-24deg);
+      border-bottom: 2px solid var(--red);
+    }
+
+    .ribbon-bar span {
+      display: inline-block;
+      transform: skewX(24deg);
+      font-family: "Barlow Condensed", sans-serif;
+      font-weight: 700;
+      font-size: 0.92rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+
+    /* ================================================================
+       TRANSLITERATION WORKSPACE (SLANTED FRANCO / ARABIC PANELS)
+       ================================================================ */
+    .workspace-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+    }
+
+    .panel {
+      display: flex;
+      flex-direction: column;
+      border: 1.5px solid var(--navy);
+      background: var(--white);
+      position: relative;
+    }
+
+    .panel-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 14px;
+      background: var(--canvas);
+      border-bottom: 1.5px solid var(--navy);
+      gap: 10px;
+    }
+
+    /* Slanted BEFORE/AFTER style section tags */
+    .slanted-tag {
+      display: inline-block;
+      padding: 4px 16px;
+      transform: skewX(-22deg);
+      margin-left: 4px;
+    }
+
+    .slanted-tag span {
+      display: inline-block;
+      transform: skewX(22deg);
+      font-family: "Barlow Condensed", sans-serif;
+      font-weight: 800;
+      font-size: 0.98rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--white);
+    }
+
+    .slanted-tag.red {
+      background: var(--red);
+    }
+
+    .slanted-tag.navy {
+      background: var(--navy);
+    }
+
+    .panel-tools {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .char-counter {
+      font-family: "Barlow Condensed", sans-serif;
+      font-weight: 700;
+      font-size: 0.88rem;
+      letter-spacing: 0.05em;
+      color: var(--slate);
+      text-transform: uppercase;
+    }
+
+    .ghost-btn {
+      background: var(--white);
+      border: 1.25px solid var(--slate);
+      color: var(--navy);
+      font-family: "Barlow Condensed", sans-serif;
+      font-weight: 700;
+      font-size: 0.86rem;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      padding: 4px 10px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .ghost-btn:hover {
+      background: var(--navy);
+      border-color: var(--navy);
+      color: var(--white);
+    }
+
+    .ghost-btn.copied {
+      background: #15803D;
+      border-color: #15803D;
+      color: var(--white);
+    }
+
+    textarea.io-box {
+      width: 100%;
+      min-height: 220px;
+      border: none;
+      outline: none;
+      resize: vertical;
+      padding: 16px 18px;
+      font-size: 1.08rem;
+      line-height: 1.65;
+      color: var(--navy);
+      background: var(--white);
+    }
+
+    textarea#franco-input {
+      font-family: "Inter", sans-serif;
+    }
+
+    textarea#franco-input::placeholder {
+      color: #8A9BB0;
+    }
+
+    textarea#arabic-output {
+      font-family: "Cairo", sans-serif;
+      font-size: 1.28rem;
+      font-weight: 600;
+      direction: rtl;
+      text-align: right;
+      background: #FAFBFD;
+      color: var(--navy-deep);
+    }
+
+    textarea#arabic-output::placeholder {
+      color: #8A9BB0;
+      font-weight: 600;
+    }
+
+    /* ================================================================
+       CONTROLS & TELEMETRY STRIP
+       ================================================================ */
+    .action-bar {
+      margin-top: 18px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      padding: 12px 16px;
+      background: var(--canvas);
+      border: 1.5px solid var(--slate-soft);
+      border-left: 4px solid var(--red);
+    }
+
+    .action-left {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .cta-btn {
+      position: relative;
+      background: var(--red);
+      color: var(--white);
+      border: none;
+      padding: 11px 28px;
+      font-family: "Barlow Condensed", sans-serif;
+      font-weight: 800;
+      font-size: 1.12rem;
+      letter-spacing: 0.09em;
+      text-transform: uppercase;
+      cursor: pointer;
+      clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%);
+      transition: background 0.15s ease, transform 0.12s ease;
+    }
+
+    .cta-btn:hover {
+      background: var(--red-dark);
+      transform: translateY(-1px);
+    }
+
+    .cta-btn:active {
+      transform: translateY(0);
+    }
+
+    .cta-btn:disabled {
+      opacity: 0.65;
+      cursor: wait;
+    }
+
+    .toggle-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      color: var(--navy);
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .toggle-label input {
+      accent-color: var(--red);
+      width: 16px;
+      height: 16px;
+      cursor: pointer;
+    }
+
+    .shortcut-hint {
+      font-size: 0.8rem;
+      color: var(--slate);
+    }
+
+    .telemetry {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .metric-chip {
+      background: var(--white);
+      border: 1px solid var(--slate-soft);
+      padding: 5px 11px;
+      font-family: "Barlow Condensed", sans-serif;
+      font-weight: 700;
+      font-size: 0.9rem;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: var(--slate);
+    }
+
+    .metric-chip strong {
+      color: var(--navy);
+      margin-left: 4px;
+    }
+
+    /* ================================================================
+       EXAMPLES SECTION
+       ================================================================ */
+    .section-strip {
+      margin-top: 22px;
+    }
+
+    .section-head {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .section-head-bar {
+      background: var(--navy);
+      color: var(--white);
+      padding: 4px 14px;
+      font-family: "Barlow Condensed", sans-serif;
+      font-weight: 800;
+      font-size: 0.95rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .section-head-rule {
+      flex: 1;
+      height: 1.5px;
+      background: var(--slate-soft);
+    }
+
+    .examples-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+      gap: 10px;
+    }
+
+    .example-card {
+      text-align: left;
+      background: var(--white);
+      border: 1.25px solid var(--slate-soft);
+      border-left: 3.5px solid var(--navy);
+      padding: 10px 12px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .example-card:hover {
+      border-color: var(--navy);
+      border-left-color: var(--red);
+      background: var(--canvas);
+      transform: translateY(-1px);
+    }
+
+    .example-tag {
+      display: inline-block;
+      font-family: "Barlow Condensed", sans-serif;
+      font-weight: 800;
+      font-size: 0.78rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--red);
+      margin-bottom: 3px;
+    }
+
+    .example-text {
+      display: block;
+      font-size: 0.88rem;
+      color: var(--navy);
+      font-weight: 500;
+    }
+
+    /* ================================================================
+       MODEL BENCHMARK SPEC CARDS
+       ================================================================ */
+    .specs-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+      margin-top: 10px;
+    }
+
+    .spec-box {
+      border: 1.25px solid var(--navy);
+      background: var(--white);
+      padding: 12px 14px;
+      position: relative;
+    }
+
+    .spec-box::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 3px;
+      background: var(--navy);
+    }
+
+    .spec-box.highlight::before {
+      background: var(--red);
+    }
+
+    .spec-label {
+      font-family: "Barlow Condensed", sans-serif;
+      font-weight: 700;
+      font-size: 0.82rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--slate);
+    }
+
+    .spec-val {
+      font-family: "Barlow Condensed", sans-serif;
+      font-weight: 800;
+      font-size: 1.55rem;
+      color: var(--navy);
+      line-height: 1.15;
+      margin-top: 2px;
+    }
+
+    .spec-box.highlight .spec-val {
+      color: var(--red);
+    }
+
+    .spec-sub {
+      font-size: 0.78rem;
+      color: var(--slate);
+      margin-top: 2px;
+    }
+
+    /* ================================================================
+       DIAGONAL ACCENT STRIPE FOOTER
+       ================================================================ */
+    .diagonal-stripe-bar {
+      margin-top: 22px;
+      height: 14px;
+      background: repeating-linear-gradient(
+        -60deg,
+        var(--navy) 0px,
+        var(--navy) 24px,
+        var(--slate) 24px,
+        var(--slate) 34px,
+        var(--white) 34px,
+        var(--white) 42px,
+        var(--red) 42px,
+        var(--red) 56px,
+        var(--white) 56px,
+        var(--white) 62px
+      );
+      border-top: 1.5px solid var(--navy);
+      border-bottom: 1.5px solid var(--navy);
+    }
+
+    .footer-note {
+      margin-top: 12px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 0.8rem;
+      color: var(--slate);
+    }
+
+    .footer-note strong {
+      color: var(--navy);
+    }
+
+    @media (max-width: 820px) {
+      .workspace-grid {
+        grid-template-columns: 1fr;
+      }
+      .specs-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+      .inner-frame {
+        padding: 18px 16px;
+      }
+      .header-meta {
+        align-items: flex-start;
+      }
+      .ribbon-bar span {
+        white-space: normal;
+        text-align: center;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="outer-frame">
+    <!-- Pure geometric 60° corner accent ribbons (Navy + Red + Slate) -->
+    <svg class="corner-ribbon tl" viewBox="0 0 68 68" aria-hidden="true">
+      <polygon points="0,0 44,0 0,44" fill="#0F244C" />
+      <polygon points="48,0 59,0 0,59 0,48" fill="#D91B24" />
+      <polygon points="62,0 67,0 0,67 0,62" fill="#4B617A" />
+    </svg>
+    <svg class="corner-ribbon tr" viewBox="0 0 68 68" aria-hidden="true">
+      <polygon points="0,0 44,0 0,44" fill="#0F244C" />
+      <polygon points="48,0 59,0 0,59 0,48" fill="#D91B24" />
+      <polygon points="62,0 67,0 0,67 0,62" fill="#4B617A" />
+    </svg>
+    <svg class="corner-ribbon bl" viewBox="0 0 68 68" aria-hidden="true">
+      <polygon points="0,0 44,0 0,44" fill="#0F244C" />
+      <polygon points="48,0 59,0 0,59 0,48" fill="#D91B24" />
+      <polygon points="62,0 67,0 0,67 0,62" fill="#4B617A" />
+    </svg>
+    <svg class="corner-ribbon br" viewBox="0 0 68 68" aria-hidden="true">
+      <polygon points="0,0 44,0 0,44" fill="#0F244C" />
+      <polygon points="48,0 59,0 0,59 0,48" fill="#D91B24" />
+      <polygon points="62,0 67,0 0,67 0,62" fill="#4B617A" />
+    </svg>
+
+    <div class="inner-frame">
+      <!-- HEADER -->
+      <header class="hero-header">
+        <div class="brand-block">
+          <div class="monogram-badge" aria-hidden="true">
+            <span class="monogram-en">FR</span>
+            <span class="monogram-ar">عربي</span>
+          </div>
+          <div class="title-group">
+            <h1>EGYPTIAN FRANCO <span class="accent">→</span> ARABIC</h1>
+            <div class="title-ar" dir="rtl">محوّل الفرانكو إلى اللغة العربية المصرية</div>
+          </div>
+        </div>
+        <div class="header-meta">
+          <div class="status-pill" id="model-status">
+            <span class="status-dot"></span>
+            <span id="status-text">MODEL READY • CPU/GPU</span>
+          </div>
+          <div class="color-bar" aria-hidden="true">
+            <span class="s-navy"></span>
+            <span class="s-white"></span>
+            <span class="s-slate"></span>
+            <span class="s-red"></span>
+          </div>
+        </div>
+      </header>
+
+      <!-- DYNAMIC ANGLED STATUS RIBBON -->
+      <div class="ribbon-wrap">
+        <div class="slash-pair" aria-hidden="true">
+          <div class="slash navy"></div>
+          <div class="slash"></div>
+        </div>
+        <div class="ribbon-bar">
+          <span>BILSTM-CTC • 9.81M CHUNKS • 4.605% TEST CER • TRAINED 100% FROM SCRATCH</span>
+        </div>
+        <div class="slash-pair" aria-hidden="true">
+          <div class="slash"></div>
+          <div class="slash navy"></div>
+        </div>
+      </div>
+
+      <!-- DUAL TRANSLITERATION WORKSPACE -->
+      <section class="workspace-grid" aria-label="Transliteration Workspace">
+        <div class="panel">
+          <div class="panel-header">
+            <div class="slanted-tag red"><span>FRANCO INPUT</span></div>
+            <div class="panel-tools">
+              <span class="char-counter" id="in-chars">0 CHARS</span>
+              <button type="button" class="ghost-btn" id="clear-btn">Clear</button>
+            </div>
+          </div>
+          <textarea
+            id="franco-input"
+            class="io-box"
+            placeholder="Type Egyptian Arabizi (Franco) here...&#10;Example: ezayak ya sa7by, 3amel eh elnaharda?"
+            spellcheck="false"
+          ></textarea>
+        </div>
+
+        <div class="panel">
+          <div class="panel-header">
+            <div class="slanted-tag navy"><span>EGYPTIAN ARABIC</span></div>
+            <div class="panel-tools">
+              <span class="char-counter" id="out-chars">0 CHARS</span>
+              <button type="button" class="ghost-btn" id="copy-btn">Copy Arabic</button>
+            </div>
+          </div>
+          <textarea
+            id="arabic-output"
+            class="io-box"
+            readonly
+            placeholder="الترجمة الحرفية بالعربي المصري هتظهر هنا..."
+          ></textarea>
+        </div>
+      </section>
+
+      <!-- ACTION & TELEMETRY BAR -->
+      <div class="action-bar">
+        <div class="action-left">
+          <button type="button" class="cta-btn" id="run-btn">Transliterate</button>
+          <label class="toggle-label">
+            <input type="checkbox" id="live-toggle" checked />
+            Live auto-convert
+          </label>
+          <span class="shortcut-hint">Press <strong>Ctrl + Enter</strong> anytime</span>
+        </div>
+        <div class="telemetry">
+          <div class="metric-chip">LATENCY <strong id="m-latency">—</strong></div>
+          <div class="metric-chip">CHUNKS <strong id="m-chunks">0</strong></div>
+        </div>
+      </div>
+
+      <!-- QUICK EXAMPLES -->
+      <section class="section-strip">
+        <div class="section-head">
+          <div class="section-head-bar">Quick Test Examples</div>
+          <div class="section-head-rule"></div>
+        </div>
+        <div class="examples-grid">
+          <button type="button" class="example-card" data-text="ezayak ya sa7by, 3amel eh elnaharda?">
+            <span class="example-tag">01 // Everyday Slang</span>
+            <span class="example-text">ezayak ya sa7by, 3amel eh elnaharda?</span>
+          </button>
+          <button type="button" class="example-card" data-text="ana raye7 el gam3a el sa3a 9 el sob7 w harge3 3ala el 3asr">
+            <span class="example-tag">02 // Digits + Phonetics</span>
+            <span class="example-text">ana raye7 el gam3a el sa3a 9 el sob7 w harge3 3ala el 3asr</span>
+          </button>
+          <button type="button" class="example-card" data-text="el mashroo3 da sha3'al tamam gedan, rabena yostor fi el emte7an">
+            <span class="example-tag">03 // Digraph 3' &amp; Tanween</span>
+            <span class="example-text">el mashroo3 da sha3'al tamam gedan, rabena yostor fi el emte7an</span>
+          </button>
+          <button type="button" class="example-card" data-text="masr om el donya w el tarikh beta3ha akbar mn 7000 sana.&#10;el gaw 7elw awi fi el qahera, ta3ala neshrob 2ahwa!">
+            <span class="example-tag">04 // Multi-Line + Numbers</span>
+            <span class="example-text">masr om el donya w el tarikh beta3ha akbar mn 7000 sana...</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- MODEL BENCHMARK CARDS -->
+      <section class="section-strip">
+        <div class="section-head">
+          <div class="section-head-bar">Architecture &amp; Held-Out Benchmarks</div>
+          <div class="section-head-rule"></div>
+        </div>
+        <div class="specs-grid">
+          <div class="spec-box highlight">
+            <div class="spec-label">Untouched Test CER</div>
+            <div class="spec-val">4.605%</div>
+            <div class="spec-sub">4,834 held-out docs (Dev: 4.607%)</div>
+          </div>
+          <div class="spec-box">
+            <div class="spec-label">Untouched Test WER</div>
+            <div class="spec-val">13.089%</div>
+            <div class="spec-sub">Down from 52.40% word baseline</div>
+          </div>
+          <div class="spec-box">
+            <div class="spec-label">Architecture</div>
+            <div class="spec-val">4L BiLSTM-CTC</div>
+            <div class="spec-sub">23M params • 2× upsampler • Top-3 Avg</div>
+          </div>
+          <div class="spec-box">
+            <div class="spec-label">Feature Pipeline</div>
+            <div class="spec-val">RICH CHAR + 6</div>
+            <div class="spec-sub">Conv1d(k=3) + 6 Arabizi flags</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SIGNATURE DIAGONAL ACCENT STRIPE BAR -->
+      <div class="diagonal-stripe-bar" aria-hidden="true"></div>
+
+      <footer class="footer-note">
+        <span><strong>CUFE NLP Project (Fall 2026)</strong> — Egyptian Arabizi to Egyptian Arabic Transliteration</span>
+        <span>Zero External Datasets • Zero Pretrained Weights</span>
+      </footer>
+    </div>
+  </main>
+
+  <script>
+    const inp = document.getElementById("franco-input");
+    const out = document.getElementById("arabic-output");
+    const runBtn = document.getElementById("run-btn");
+    const clearBtn = document.getElementById("clear-btn");
+    const copyBtn = document.getElementById("copy-btn");
+    const liveToggle = document.getElementById("live-toggle");
+    const inChars = document.getElementById("in-chars");
+    const outChars = document.getElementById("out-chars");
+    const mLatency = document.getElementById("m-latency");
+    const mChunks = document.getElementById("m-chunks");
+    const statusText = document.getElementById("status-text");
+
+    let debounceTimer = null;
+    let activeController = null;
+
+    async function checkHealth() {
+      try {
+        const res = await fetch("/api/health");
+        if (!res.ok) return;
+        const data = await res.json();
+        const paramsM = (data.params / 1e6).toFixed(1);
+        statusText.textContent = `ONLINE • ${paramsM}M PARAMS • ${data.device.toUpperCase()}`;
+      } catch (_) {}
+    }
+
+    async function transliterateNow() {
+      const text = inp.value;
+      inChars.textContent = `${text.length} CHARS`;
+
+      if (!text.trim()) {
+        out.value = "";
+        outChars.textContent = "0 CHARS";
+        mLatency.textContent = "—";
+        mChunks.textContent = "0";
+        return;
+      }
+
+      if (activeController) {
+        activeController.abort();
+      }
+      activeController = new AbortController();
+      runBtn.disabled = true;
+      runBtn.textContent = "Converting...";
+
+      try {
+        const res = await fetch("/api/transliterate", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ text }),
+          signal: activeController.signal,
+        });
+        if (!res.ok) {
+          throw new Error(`HTTP ${res.status}`);
+        }
+        const data = await res.json();
+        out.value = data.arabic;
+        outChars.textContent = `${data.output_chars} CHARS`;
+        mLatency.textContent = `${data.latency_ms} ms`;
+        mChunks.textContent = `${data.chunks}`;
+      } catch (err) {
+        if (err.name !== "AbortError") {
+          out.value = "Error contacting server. Please retry.";
+        }
+      } finally {
+        runBtn.disabled = false;
+        runBtn.textContent = "Transliterate";
+      }
+    }
+
+    inp.addEventListener("input", () => {
+      inChars.textContent = `${inp.value.length} CHARS`;
+      if (!liveToggle.checked) return;
+      clearTimeout(debounceTimer);
+      debounceTimer = setTimeout(transliterateNow, 260);
+    });
+
+    inp.addEventListener("keydown", (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
+        e.preventDefault();
+        clearTimeout(debounceTimer);
+        transliterateNow();
+      }
+    });
+
+    runBtn.addEventListener("click", () => {
+      clearTimeout(debounceTimer);
+      transliterateNow();
+    });
+
+    clearBtn.addEventListener("click", () => {
+      inp.value = "";
+      out.value = "";
+      inChars.textContent = "0 CHARS";
+      outChars.textContent = "0 CHARS";
+      mLatency.textContent = "—";
+      mChunks.textContent = "0";
+      inp.focus();
+    });
+
+    copyBtn.addEventListener("click", async () => {
+      if (!out.value) return;
+      try {
+        await navigator.clipboard.writeText(out.value);
+        copyBtn.textContent = "Copied!";
+        copyBtn.classList.add("copied");
+        setTimeout(() => {
+          copyBtn.textContent = "Copy Arabic";
+          copyBtn.classList.remove("copied");
+        }, 1400);
+      } catch (_) {}
+    });
+
+    document.querySelectorAll(".example-card").forEach((card) => {
+      card.addEventListener("click", () => {
+        inp.value = card.dataset.text;
+        transliterateNow();
+      });
+    });
+
+    checkHealth();
+  </script>
+</body>
+</html>

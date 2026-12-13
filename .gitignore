@@ -46,3 +46,6 @@ env/
 .DS_Store
 Thumbs.db
 *.md
+!/README.md
+kaggle_mock/
+hf_space/__pycache__/

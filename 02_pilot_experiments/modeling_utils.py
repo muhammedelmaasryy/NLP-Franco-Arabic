@@ -12,9 +12,15 @@ import difflib
 import math
 import random
 import re
+import sys
 import time
 from collections import Counter, defaultdict
+from pathlib import Path
 from typing import Callable, Dict, Iterable, List, Optional, Sequence, Tuple
+
+_PREP_DIR = Path(__file__).resolve().parent.parent / "01_eda_and_preprocessing"
+if _PREP_DIR.exists() and str(_PREP_DIR) not in sys.path:
+    sys.path.insert(0, str(_PREP_DIR))
 
 import numpy as np
 import torch
@@ -637,6 +643,109 @@ class CharTransformerCTCModel(nn.Module):
         h = self.encoder(x, src_key_padding_mask=src_ids.eq(PAD_IDX))
         bsz, seq_t, _ = h.shape
         up = self.upsample_proj(h).view(bsz, seq_t * 2, self.d_model)
+        up = self.out_drop(F.gelu(self.out_norm(up)))
+        return self.classifier(up), src_lens * 2
+
+
+class ConformerBlock(nn.Module):
+    """Macaron FFN + Multi-Head Self-Attention + Depthwise Conv + Macaron FFN (Gulati et al., 2020)."""
+
+    def __init__(self, d_model: int, nhead: int, conv_kernel: int = 7, ff_mult: int = 4, dropout: float = 0.15):
+        super().__init__()
+        ff_dim = d_model * ff_mult
+        self.ff1_norm = nn.LayerNorm(d_model)
+        self.ff1 = nn.Sequential(
+            nn.Linear(d_model, ff_dim), nn.SiLU(), nn.Dropout(dropout),
+            nn.Linear(ff_dim, d_model), nn.Dropout(dropout),
+        )
+        self.attn_norm = nn.LayerNorm(d_model)
+        self.attn = nn.MultiheadAttention(d_model, nhead, dropout=dropout, batch_first=True)
+        self.attn_drop = nn.Dropout(dropout)
+
+        self.conv_norm = nn.LayerNorm(d_model)
+        self.conv_pw1 = nn.Linear(d_model, d_model * 2)  # GLU gating
+        self.conv_dw = nn.Conv1d(d_model, d_model, kernel_size=conv_kernel, padding=conv_kernel // 2, groups=d_model)
+        self.conv_ln = nn.LayerNorm(d_model)
+        self.conv_pw2 = nn.Sequential(nn.SiLU(), nn.Linear(d_model, d_model), nn.Dropout(dropout))
+
+        self.ff2_norm = nn.LayerNorm(d_model)
+        self.ff2 = nn.Sequential(
+            nn.Linear(d_model, ff_dim), nn.SiLU(), nn.Dropout(dropout),
+            nn.Linear(ff_dim, d_model), nn.Dropout(dropout),
+        )
+        self.final_norm = nn.LayerNorm(d_model)
+
+    def forward(self, x: torch.Tensor, pad_mask: torch.Tensor) -> torch.Tensor:
+        x = x + 0.5 * self.ff1(self.ff1_norm(x))
+        nx = self.attn_norm(x)
+        attn_out, _ = self.attn(nx, nx, nx, key_padding_mask=pad_mask, need_weights=False)
+        x = x + self.attn_drop(attn_out)
+
+        cx = F.glu(self.conv_pw1(self.conv_norm(x)), dim=-1)
+        cx = cx.masked_fill(pad_mask.unsqueeze(-1), 0.0)
+        cx = self.conv_dw(cx.transpose(1, 2)).transpose(1, 2)
+        x = x + self.conv_pw2(self.conv_ln(cx))
+
+        x = x + 0.5 * self.ff2(self.ff2_norm(x))
+        return self.final_norm(x)
+
+
+class CharConformerCTCModel(nn.Module):
+    """Character Conformer-Encoder + 2x Temporal Upsampler + Anti-Blank CTC Head."""
+
+    def __init__(
+        self,
+        src_vocab_size: int,
+        tgt_vocab_size: int,
+        d_model: int = 384,
+        nhead: int = 6,
+        num_layers: int = 6,
+        conv_kernel: int = 7,
+        ff_mult: int = 4,
+        dropout: float = 0.15,
+        feat_mode: str = "char_rich",
+    ):
+        super().__init__()
+        self.feat_mode = feat_mode
+        self.d_model = d_model
+        self.char_emb = nn.Embedding(src_vocab_size, d_model, padding_idx=PAD_IDX)
+        self.feat_proj = nn.Linear(6, d_model)
+        with torch.no_grad():
+            nn.init.normal_(self.char_emb.weight, mean=0.0, std=d_model ** -0.5)
+            self.char_emb.weight[PAD_IDX].zero_()
+            nn.init.normal_(self.feat_proj.weight, mean=0.0, std=0.1)
+            self.feat_proj.bias.zero_()
+
+        self.pos_enc = SinusoidalPositionalEncoding(d_model, max_len=1024, dropout=dropout)
+        self.layers = nn.ModuleList([
+            ConformerBlock(d_model, nhead, conv_kernel=conv_kernel, ff_mult=ff_mult, dropout=dropout)
+            for _ in range(num_layers)
+        ])
+        self.upsample_proj = nn.Linear(d_model, d_model * 2)
+        self.out_norm = nn.LayerNorm(d_model)
+        self.out_drop = nn.Dropout(dropout)
+        self.classifier = nn.Linear(d_model, tgt_vocab_size)
+        with torch.no_grad():
+            self.classifier.bias.zero_()
+            self.classifier.bias[BLANK_IDX] = -3.0
+
+    def forward(
+        self,
+        src_ids: torch.Tensor,
+        src_lens: torch.Tensor,
+        src_feats: Optional[torch.Tensor] = None,
+        bi_ids: Optional[torch.Tensor] = None,
+        tri_ids: Optional[torch.Tensor] = None,
+    ) -> Tuple[torch.Tensor, torch.Tensor]:
+        pad_mask = src_ids.eq(PAD_IDX)
+        x = self.char_emb(src_ids)
+        if src_feats is not None:
+            x = x + self.feat_proj(src_feats)
+        x = self.pos_enc(x)
+        for layer in self.layers:
+            x = layer(x, pad_mask)
+        bsz, seq_t, _ = x.shape
+        up = self.upsample_proj(x).view(bsz, seq_t * 2, self.d_model)
         up = self.out_drop(F.gelu(self.out_norm(up)))
         return self.classifier(up), src_lens * 2
 

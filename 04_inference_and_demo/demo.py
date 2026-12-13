@@ -5,9 +5,9 @@ Loads trained checkpoints from `pilot_runs_colab/` (or any `--ckpt-dir`) and run
 fast CPU/GPU inference (<20 ms/sentence on CPU) via a Gradio web UI or CLI.
 
 Usage:
-    python demo.py                  # Opens Gradio web UI in browser (http://127.0.0.1:7860)
-    python demo.py --cli            # Interactive terminal mode
-    python demo.py --smoke-test     # Verify model loading & inference on sample sentences
+    python 04_inference_and_demo/demo.py                  # Opens Gradio web UI in browser (http://127.0.0.1:7860)
+    python 04_inference_and_demo/demo.py --cli            # Interactive terminal mode
+    python 04_inference_and_demo/demo.py --smoke-test     # Verify model loading & inference on sample sentences
 """
 
 from __future__ import annotations
@@ -16,11 +16,18 @@ import argparse
 import json
 import os
 import re
+import sys
 import time
 from pathlib import Path
 from typing import Dict, List, Optional, Sequence
 
 os.environ.setdefault("KMP_DUPLICATE_LIB_OK", "TRUE")
+
+ROOT = Path(__file__).resolve().parent.parent
+for _sub in ("01_eda_and_preprocessing", "02_pilot_experiments"):
+    _p = str(ROOT / _sub)
+    if _p not in sys.path:
+        sys.path.insert(0, _p)
 
 import torch
 
@@ -258,7 +265,7 @@ def run_smoke_test(engine: FrancoTransliterator) -> None:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Local Egyptian Franco -> Arabic Transliteration Demo")
-    parser.add_argument("--ckpt-dir", type=Path, default=Path(__file__).resolve().parent / "pilot_runs_colab")
+    parser.add_argument("--ckpt-dir", type=Path, default=ROOT / "pilot_runs_colab")
     parser.add_argument("--preset", type=str, default="gpu_full_200k")
     parser.add_argument("--port", type=int, default=7860)
     parser.add_argument("--share", action="store_true", help="Create a public Gradio share link")
