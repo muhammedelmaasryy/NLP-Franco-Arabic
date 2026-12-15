@@ -37,6 +37,13 @@ for _sub in ("01_eda_and_preprocessing", "02_pilot_experiments", "04_inference_a
 import modeling_utils as mu
 import preprocess_utils as pu
 import ctc_beam_lm as cbl
+
+if getattr(pu, "_RFLev", None) is None:
+    try:
+        from rapidfuzz.distance import Levenshtein as _RFLev
+        pu._RFLev = _RFLev
+    except ImportError:
+        pass
 from predict_ensemble_submission import (
     DEFAULT_BILSTM,
     DEFAULT_LM,
