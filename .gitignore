@@ -3,6 +3,9 @@
 # ==============================================================================
 dataset*.csv
 dataset*.zip
+test.csv
+solution.csv
+submission.csv
 *.csv.gz
 *.parquet
 pilot_bundle.zip
@@ -18,6 +21,7 @@ processed_splits/*
 *.bin
 *.safetensors
 *.onnx
+*.pkl
 pilot_runs/
 pilot_runs_local/*
 !pilot_runs_local/pilot_results_*.csv
@@ -47,5 +51,6 @@ env/
 Thumbs.db
 *.md
 !/README.md
+docs/
 kaggle_mock/
 hf_space/__pycache__/
