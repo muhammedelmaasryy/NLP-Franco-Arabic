@@ -106,7 +106,7 @@ def main() -> None:
     b_cer = pu.compute_corpus_cer(base_preds, refs) * 100.0
     b_wer = pu.compute_wer(base_preds, refs) * 100.0
     b_em = pu.compute_exact_match(base_preds, refs) * 100.0
-    print(f"\n[1. Baseline Greedy BiLSTM-CTC] CER = {b_cer:.4f}% | WER = {b_wer:.4f}% | EM = {b_em:.2f}%")
+    print(f"\n[1. Baseline Greedy BiLSTM-CTC] CER = {b_cer:.4f}% | WER = {b_wer:.4f}% | EM = {b_em:.2f}%", flush=True)
 
     model_lps_list = [(bilstm_lps, args.w_bilstm)]
     if args.conformer is not None and args.conformer.exists():
@@ -119,7 +119,7 @@ def main() -> None:
 
     t0 = time.perf_counter()
     enh_ch: List[str] = []
-    for ci in tqdm(range(len(flat_chunks)), desc="Viterbi+LM Decode", unit="chunk"):
+    for ci in tqdm(range(len(flat_chunks)), desc="Viterbi+LM Decode", unit="chunk", mininterval=1.0):
         weighted = [(lps[ci], w) for lps, w in model_lps_list]
         enh_ch.append(
             cbl.viterbi_multi_model_decode(
@@ -142,7 +142,7 @@ def main() -> None:
     e_cer = pu.compute_corpus_cer(enh_preds, refs) * 100.0
     e_wer = pu.compute_wer(enh_preds, refs) * 100.0
     e_em = pu.compute_exact_match(enh_preds, refs) * 100.0
-    print(f"[2. Enhanced Ensemble + LM]     CER = {e_cer:.4f}% ({e_cer - b_cer:+.4f}%) | WER = {e_wer:.4f}% ({e_wer - b_wer:+.4f}%) | EM = {e_em:.2f}% ({dt:.1f}s)")
+    print(f"[2. Enhanced Ensemble + LM]     CER = {e_cer:.4f}% ({e_cer - b_cer:+.4f}%) | WER = {e_wer:.4f}% ({e_wer - b_wer:+.4f}%) | EM = {e_em:.2f}% ({dt:.1f}s)", flush=True)
 
 
 if __name__ == "__main__":
